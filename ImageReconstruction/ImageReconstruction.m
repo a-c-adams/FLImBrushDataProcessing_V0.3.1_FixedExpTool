@@ -7,12 +7,12 @@ clc
 addpath(genpath(pwd))
 
 %% load in data
-root = 'E:\Prostate RARP\RARP_P2';
+root = '';
 [DeConfile,DeConpath] = uigetfile([root '\*.mat'],'Please select DeCon file');
 [Txtfile,Txtpath] = uigetfile([root '\*.txt'],'Please select text file');
 [Posfile,Pospath] = uigetfile([root '\*.mat'],'Please select CNN Segementation Pos file');
 [videoName,videoPath] = uigetfile([root '\*.avi'],'Please select video file');
-savePath = 'E:\Prostate RARP\RARP_P2\videos\AugmentedImages';
+savePath = 'C:\Users\Xiangnan\Box Sync\FLImBrush vs V4\20210505\FLImBrush\20210505_neuro024\AugmentedImages';
 %% load in data
 load(fullfile(DeConpath,DeConfile))
 load(fullfile(Pospath,Posfile))
@@ -22,14 +22,9 @@ RepRate = Ch1DataObj.laserRepRate;
 %% open video and get the last image for augmentation
 v = VideoReader(fullfile(videoPath, videoName));
 im = read(v,inf);
-imx = size(im,2);
-imy = size(im,1);
-im = rgb2gray(im);
-im = repmat(im,[1 1 3]);
-% im = imresize(im, [720 1280]);
 % im = read(v,1);
 figure
-imshow(im)
+image(im)
 output.img = im;
 %% calculate num of data points
 % shift = length(Ch1LT)-(MetaData(end,9)-MetaData(1,9))/1000*120/4;
@@ -51,11 +46,6 @@ Ch3LT = circshift(Ch3DataObj.Lg_LTs,shift);
 Ch3SNR = circshift(Ch3DataObj.SNR,shift)';
 G3 = circshift(Ch3DataObj.gain,shift);
 
-Ch4INTCorr = circshift(Ch4DataObj.Lg_INTsGainCorrected,shift);
-Ch4LT = circshift(Ch4DataObj.Lg_LTs,shift);
-Ch4SNR = circshift(Ch4DataObj.SNR,shift)';
-G4 = circshift(Ch4DataObj.gain,shift);
-
 %% repopulate output data mat with interplation
 % reset start time to 0
 VideoData(:,9) = VideoData(:,9)-VideoData(1,9);
@@ -63,8 +53,7 @@ VideoData(:,9) = VideoData(:,9)-VideoData(1,9);
 try
     VideoData(:,6:7) = double(pos(:,7:8));
 catch
-    % VideoData(:,6:7) = double(pos_new(:,1:2));
-    VideoData(:,6:7) = double(Coordinates(:,1:2));
+    VideoData(:,6:7) = double(pos_new(:,1:2));
 end
 % Length = 70000;
 Length = VideoData(end,9);
@@ -117,11 +106,10 @@ xx = interp1(VideoData(:,10),VideoData(:,7),time);
 xx(isnan(xx))=0; % replace NaN with 0
 yy = interp1(VideoData(:,10),VideoData(:,8),time);
 yy(isnan(yy))=0; % replace NaN with 0
-yy=yy/720*imy; % scale for image size
 rr = interp1(VideoData(:,10),VideoData(:,9),time);
 rr(isnan(rr)) = 0;
 output.xx = xx;
-output.yy = yy; 
+output.yy = yy;
 output.rr = rr;
 output.lt1 = Ch1LT;
 output.int1 = Ch1INTCorr;
@@ -129,18 +117,12 @@ output.lt2 = Ch2LT;
 output.int2 = Ch2INTCorr;
 output.lt3 = Ch3LT;
 output.int3 = Ch3INTCorr;
-output.lt4 = Ch4LT;
-output.int4 = Ch4INTCorr;
-
 output.snr1 = Ch1SNR;
 output.snr2 = Ch2SNR;
 output.snr3 = Ch3SNR;
-output.snr4 = Ch4SNR;
-
 output.gain1 = G1;
 output.gain2 = G2;
 output.gain3 = G3;
-output.gain4 = G4;
 
 %% save data
 cd(DeConpath)
@@ -152,22 +134,20 @@ close all
 posData.px = xx;
 posData.py = yy;
 posData.frames = frameIdx;
-
 %%
 cd(savePath)
 % replotVideo(['videos\' videoName '.avi'], [name '_interp.mat'])
 radius = 10;
 alpha = 0.5;
-cmap = jet(256);
 %-------------------------------------------Channel 1 lifetime----------------------------------------------------------
 figure('units','normalized','outerposition',[0 0 1 1])
 tiledlayout(1,2)
 nexttile
-scale = [floor(quantile(Ch1LT,0.1)) ceil(quantile(Ch1LT,0.9))];
-% scale = [2 5];
-[augmentedImg,~] = AugmentImg(im, posData, Ch1LT, scale, radius, alpha, cmap);
+% scale = [floor(quantile(Ch1LT,0.1)) ceil(quantile(Ch1LT,0.9))];
+scale = [2 5];
+[augmentedImg,~] = AugmentImg(im, posData, Ch1LT, scale, radius, alpha);
 % show image
-imshow(augmentedImg); 
+imshow(augmentedImg)
 title([name ' Channel 1 lifetime'],'Interpreter','none')
 colormap(jet);
 caxis(gca,scale);
@@ -179,7 +159,7 @@ set(gca,'LooseInset',get(gca,'TightInset'))
 % exportgraphics(gca, [name '_ch1 lifetime','.jpg'],'Resolution',600);
 %-------------------------------------------Channel 1 Gain----------------------------------------------------------
 scale  = [floor(quantile(G1,0.10)) ceil(quantile(G1,0.90))];
-[augmentedImg,~] = AugmentImg(im, posData, G1, scale, radius, alpha, cmap);
+[augmentedImg,~] = AugmentImg(im, posData, G1, scale, radius, alpha);
 % show image
 nexttile
 imshow(augmentedImg)
@@ -198,9 +178,9 @@ figure('units','normalized','outerposition',[0 0 1 1])
 tiledlayout(1,2)
 nexttile
 
-scale = [floor(quantile(Ch2LT,0.1)) ceil(quantile(Ch2LT,0.9))];
-% scale = [2 5];
-[augmentedImg,~] = AugmentImg(im, posData, Ch2LT, scale, radius, alpha, cmap);
+% scale = [floor(quantile(Ch2LT,0.1)) ceil(quantile(Ch2LT,0.9))];
+scale = [2 5];
+[augmentedImg,~] = AugmentImg(im, posData, Ch2LT, scale, radius, alpha);
 % show image
 imshow(augmentedImg)
 title([name ' Channel 2 lifetime'],'Interpreter','none')
@@ -216,7 +196,7 @@ set(gca,'LooseInset',get(gca,'TightInset'))
 % scale = [mean(G2)-1*std(G2) mean(G2)+1*std(G2)];
 scale  = [floor(quantile(G2,0.10)) ceil(quantile(G2,0.90))];
 % scale(scale<0) = 0;
-[augmentedImg,~] = AugmentImg(im, posData, G2, scale, radius, alpha, cmap);
+[augmentedImg,~] = AugmentImg(im, posData, G2, scale, radius, alpha);
 % show image
 nexttile
 imshow(augmentedImg)
@@ -231,9 +211,9 @@ set(gca,'LooseInset',get(gca,'TightInset'))
 exportgraphics(gcf, [name '_ch2','.jpg'],'Resolution',600);
 
 %------------------------------------Channel 3 lifetime------------------------------------------------------
-scale = [floor(quantile(Ch3LT,0.1)) ceil(quantile(Ch3LT,0.9))];
-% scale = [2 5];
-[augmentedImg,~] = AugmentImg(im, posData, Ch3LT, scale, radius, alpha, cmap);
+% scale = [floor(quantile(Ch3LT,0.1)) ceil(quantile(Ch3LT,0.9))];
+scale = [2 5];
+[augmentedImg,~] = AugmentImg(im, posData, Ch3LT, scale, radius, alpha);
 % show image
 figure('units','normalized','outerposition',[0 0 1 1])
 tiledlayout(1,2)
@@ -251,7 +231,7 @@ set(gca,'LooseInset',get(gca,'TightInset'))
 
 %-------------------------------------------Channel 3 Gain----------------------------------------------------------
 scale  = [floor(quantile(G3,0.10)) ceil( quantile(G3,0.90))];
-[augmentedImg,~] = AugmentImg(im, posData, G3, scale, radius, alpha, cmap);
+[augmentedImg,~] = AugmentImg(im, posData, G3, scale, radius, alpha);
 % show image
 nexttile
 imshow(augmentedImg)
@@ -264,40 +244,5 @@ h0.Label.String = 'Gain (a.u.)';
 set(gca,'FontSize',15)
 set(gca,'LooseInset',get(gca,'TightInset'))
 exportgraphics(gcf, [name '_ch3','.jpg'],'Resolution',600);
-
-%------------------------------------Channel 4 lifetime------------------------------------------------------
-scale = [floor(quantile(Ch4LT,0.1)) ceil(quantile(Ch4LT,0.9))];
-% scale = [2 5];
-[augmentedImg,~] = AugmentImg(im, posData, Ch4LT, scale, radius, alpha, cmap);
-% show image
-figure('units','normalized','outerposition',[0 0 1 1])
-tiledlayout(1,2)
-nexttile
-imshow(augmentedImg)
-title([name ' Channel 4 lifetime'],'Interpreter','none')
-colormap(jet);
-caxis(gca,scale);
-h0 = colorbar;
-%     ylabel(h0, ['Lifetime CH', int2str(dest_channel),' (ns)'])
-h0.Label.String = 'Lifetime (ns)';
-set(gca,'FontSize',15)
-set(gca,'LooseInset',get(gca,'TightInset'))
-% exportgraphics(gca, [name '_ch3 lifetime','.jpg'],'Resolution',600);
-
-%-------------------------------------------Channel 4 Gain----------------------------------------------------------
-scale  = [floor(quantile(G4,0.10)) ceil( quantile(G4,0.90))];
-[augmentedImg,~] = AugmentImg(im, posData, G4, scale, radius, alpha, cmap);
-% show image
-nexttile
-imshow(augmentedImg)
-title([name ' Channel 4 Gain'],'Interpreter','none')
-colormap(jet);
-caxis(gca,scale);
-h0 = colorbar;
-%     ylabel(h0, ['Lifetime CH', int2str(dest_channel),' (ns)'])
-h0.Label.String = 'Gain (a.u.)';
-set(gca,'FontSize',15)
-set(gca,'LooseInset',get(gca,'TightInset'))
-exportgraphics(gcf, [name '_ch4','.jpg'],'Resolution',600);
 
 close all

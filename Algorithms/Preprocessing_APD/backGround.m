@@ -120,15 +120,23 @@ classdef backGround < handle
                     obj.CtrlV4 = output.Channel_4.CtrlV.data(1); % get APD control voltage, use only first one as all are the same
                 end
             catch
-                bg1 = output.Background.Ch1.data;
-                bg2 = output.Background.Ch2.data;
-                bg3 = output.Background.Ch3.data;
+                [output2,~] = TDMS_readTDMSFile(obj.pathToBg);
+                bg1 = output2.data{1, 5};
+                bg2 = output2.data{1, 9};
+                bg3 = output2.data{1, 13};
+                bg4 = output2.data{1, 17};
+                % bg1 = output.Background.Ch1.data;
+                % bg2 = output.Background.Ch2.data;
+                % bg3 = output.Background.Ch3.data;
                 obj.bgCh1 = bg1;
                 obj.bgCh2 = bg2;
                 obj.bgCh3 = bg3;
+                obj.bgCh4 = bg4(:);
                 obj.CtrlV1 = NaN;
                 obj.CtrlV2 = NaN;
                 obj.CtrlV3 = NaN;
+                obj.CtrlV4 = NaN;
+
             end
         end
     end

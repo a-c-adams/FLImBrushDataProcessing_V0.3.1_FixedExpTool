@@ -65,6 +65,7 @@ classdef ChannelDataAPD < handle
         exp1DeconObj  % single exponential decon object, does not include data that is filtered
         exp2DeconObj  % single exponential decon object, does not include data that is filtered
         exp3DeconObj  % single exponential decon object, does not include data that is filtered
+        expDeconObj
         Ph_H1S % phasor result harmonics 1
         Ph_H1G % phasor result harmonics 1
         Ph_H2S % phasor result harmonics 2
@@ -490,6 +491,7 @@ classdef ChannelDataAPD < handle
             fieldName = string(fieldName);
             obj.(fieldName) = ExpModel(numOfExp, wf_aligned, irf, obj.dtUp, weight, tauLow, tauHigh, exclude_in);
             runDecon(obj.(fieldName));
+            obj.expDeconObj = obj.(fieldName);
         end
 
         function runPhasor(obj, Harmonics)

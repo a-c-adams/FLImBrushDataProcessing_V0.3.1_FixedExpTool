@@ -27,6 +27,21 @@ for ii=1:numOfChannel
         % eval(['SP_S' '=data.SP_S'';'])
     end
 end
+% ---- add multi-exponential results to lite struct ----
+inObj      = {Ch1DataObjIn, Ch2DataObjIn, Ch3DataObjIn, Ch4DataObjIn};
+expVarLite = {'Exp_A','Exp_Tau'};   % names in the lite file
+expVarSrc  = {'A','Tau'};           % matching ExpModel property names
+for ii = 1:numOfChannel
+    expObj = inObj{ii}.expDeconObj;
+    for jj = 1:length(expVarLite)
+        if isempty(expObj)
+            val = [];               % EXP not run -> empty
+        else
+            val = expObj.(expVarSrc{jj});
+        end
+        eval(['Ch' num2str(ii) 'DataObj.' expVarLite{jj} ' = val;']);
+    end
+end
 [filepath,name,ext] = fileparts(saveFileFullPath);
 name = strcat(name,'_lite',ext);
 new_filePath = fullfile(filepath,name);

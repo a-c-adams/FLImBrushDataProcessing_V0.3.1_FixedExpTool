@@ -19,8 +19,11 @@ APD3 = load(fullfile(APD3path,APD3file));
 
 %% select background file
 [BGfile,BGpath] = uigetfile('.tdms','Please select BG tdms file','MultiSelect',"off");
+
+output = TDMS_readTDMSFile(fullfile(BGpath,BGfile));
+fieldnames(output)
 BGObj = backGround(fullfile(BGpath,BGfile));
-BGObj.loadBG;
+BGObj.loadBG();
 BG1_Gain = interp1(APD1.gainV,APD1.gain,BGObj.CtrlV1);
 BG2_Gain = interp1(APD2.gainV,APD2.gain,BGObj.CtrlV2);
 BG3_Gain = interp1(APD3.gainV,APD3.gain,BGObj.CtrlV3);
